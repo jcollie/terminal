@@ -4,14 +4,15 @@
 # own rather than Windows Terminal's. It follows the steps of Microsoft's
 # pipeline (build/pipelines/templates-v2) that these three need.
 #
-# A tag harrier-<version> builds and releases <version>, attaching the
+# A tag v<version>, Microsoft's version with a -harrier.<n> suffix (as
+# v1.25.3551.0-harrier.1), builds and releases <version>, attaching the
 # package to a GitHub release of that tag. Run by hand, it only builds, and
 # the package is left as the run's artifact.
 name: harrier release
 
 on:
   push:
-    tags: ['harrier-*']
+    tags: ['v*-harrier.*']
   workflow_dispatch:
 
 permissions:
@@ -21,11 +22,11 @@ jobs:
   build:
     runs-on: windows-2025
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: true
 
-      - uses: microsoft/setup-msbuild@v2
+      - uses: microsoft/setup-msbuild@v3
 
       # As steps-install-vcpkg.yml does.
       - name: Find Visual Studio's vcpkg, or bootstrap one
@@ -73,14 +74,14 @@ jobs:
           REF_NAME: ${{ github.ref_name }}
           RUN_NUMBER: ${{ github.run_number }}
         run: |
-          $version = if ($env:REF_TYPE -eq 'tag') { $env:REF_NAME -replace '^harrier-', '' } else { "0.0.0-dev.$env:RUN_NUMBER" }
+          $version = if ($env:REF_TYPE -eq 'tag') { $env:REF_NAME -replace '^v', '' } else { "0.0.0-dev.$env:RUN_NUMBER" }
           & dep\nuget\nuget.exe pack src\winconpty\package\winconpty.nuspec -Version $version -OutputDirectory out -NonInteractive
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           # zig fetch takes a package by its extension, and a .nupkg is a zip.
           Get-ChildItem out\*.nupkg | ForEach-Object { Copy-Item $_ ($_.FullName -replace '\.nupkg$', '.zip') }
           Get-ChildItem out | Select-Object Name, Length
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: conpty
           path: out/*
