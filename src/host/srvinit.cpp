@@ -70,7 +70,7 @@ try
     // mark that we should check that class for the marker interface later.
     if (Globals.delegationPair.IsDefault())
     {
-        Globals.delegationPair = DelegationConfig::TerminalDelegationPair;
+        Globals.delegationPair = DelegationConfig::FallbackDelegationPair;
         Globals.defaultTerminalMarkerCheckRequired = true;
     }
 
@@ -421,7 +421,7 @@ try
     // conhost defaulted to us for DxD. Set up Terminal as the thing to handoff too.
     if (!g.delegationPair.IsCustom())
     {
-        g.delegationPair = DelegationConfig::TerminalDelegationPair;
+        g.delegationPair = DelegationConfig::FallbackDelegationPair;
     }
 
     TraceLoggingWrite(g_hConhostV2EventTraceProvider,

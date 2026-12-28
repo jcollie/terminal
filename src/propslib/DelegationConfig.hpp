@@ -110,6 +110,16 @@ public:
     static constexpr DelegationPair DefaultDelegationPair{ DelegationPairKind::Default, CLSID_Default, CLSID_Default };
     static constexpr DelegationPair ConhostDelegationPair{ DelegationPairKind::Conhost, CLSID_Conhost, CLSID_Conhost };
     static constexpr DelegationPair TerminalDelegationPair{ DelegationPairKind::Custom, CLSID_WindowsTerminalConsole, CLSID_WindowsTerminalTerminal };
+#if defined(WT_BRANDING_HARRIER)
+    // harrier's console host (CConsoleHandoff in this build) and terminal. A harrier build hands
+    // consoles to these when no default terminal is set, never to Windows Terminal.
+    static constexpr CLSID CLSID_HarrierConsole{ 0x524a4242, 0x519c, 0x42f3, { 0x87, 0x1b, 0xa3, 0x09, 0x4d, 0xc2, 0xf8, 0x7e } };
+    static constexpr CLSID CLSID_HarrierTerminal{ 0x2fdf2404, 0xec85, 0x4376, { 0x81, 0x4a, 0xca, 0x7a, 0xa9, 0x05, 0x30, 0xb8 } };
+    static constexpr DelegationPair FallbackDelegationPair{ DelegationPairKind::Custom, CLSID_HarrierConsole, CLSID_HarrierTerminal };
+#else
+    // The pair a console host falls back to when no default terminal is set.
+    static constexpr DelegationPair FallbackDelegationPair = TerminalDelegationPair;
+#endif
 
     [[nodiscard]] static DelegationPair s_GetDelegationPair() noexcept;
 
