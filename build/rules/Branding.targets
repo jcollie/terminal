@@ -17,4 +17,30 @@
       <PreprocessorDefinitions>$(_WTBrandingPreprocessorToken);%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ResourceCompile>
   </ItemDefinitionGroup>
+
+  <!--
+    A Harrier build given HarrierVersion (four numbers, as 1.25.3551.3) puts
+    that version in each program and library it links: Microsoft's comes
+    from a package of theirs that is not published, and without one Windows
+    Installer will not replace a file that has one, as Microsoft's own
+    ConPTY package's do.
+  -->
+  <!-- Imported before the project says what it is, so what depends on its
+       ConfigurationType and IntDir is in an item or a target's condition,
+       evaluated once every property is. -->
+  <ItemGroup Condition="'$(WindowsTerminalBranding)'=='Harrier' and '$(HarrierVersion)'!='' and ('$(ConfigurationType)'=='Application' or '$(ConfigurationType)'=='DynamicLibrary')">
+    <ResourceCompile Include="$(MSBuildThisFileDirectory)..\..\src\inc\harrier.version.rc">
+      <AdditionalIncludeDirectories>$(IntDir)harrier.version;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ResourceCompile>
+  </ItemGroup>
+
+  <Target Name="HarrierVersionHeader" BeforeTargets="ResourceCompile" Condition="'$(WindowsTerminalBranding)'=='Harrier' and '$(HarrierVersion)'!='' and ('$(ConfigurationType)'=='Application' or '$(ConfigurationType)'=='DynamicLibrary')">
+    <PropertyGroup>
+      <_HarrierVersionDir>$(IntDir)harrier.version\</_HarrierVersionDir>
+      <_HarrierFileType Condition="'$(ConfigurationType)'=='Application'">VFT_APP</_HarrierFileType>
+      <_HarrierFileType Condition="'$(ConfigurationType)'=='DynamicLibrary'">VFT_DLL</_HarrierFileType>
+    </PropertyGroup>
+    <MakeDir Directories="$(_HarrierVersionDir)" />
+    <WriteLinesToFile File="$(_HarrierVersionDir)harrier.version.h" Overwrite="true" WriteOnlyWhenDifferent="true" Lines="#define HARRIER_FILEVERSION $(HarrierVersion.Replace('.', ','));#define HARRIER_FILEVERSION_STR &quot;$(HarrierVersion)&quot;;#define HARRIER_FILENAME &quot;$(TargetName)$(TargetExt)&quot;;#define HARRIER_FILEDESCRIPTION &quot;$(TargetName), from Windows Terminal, built for harrier&quot;;#define HARRIER_FILETYPE $(_HarrierFileType)" />
+  </Target>
 </Project>

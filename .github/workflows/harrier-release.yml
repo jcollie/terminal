@@ -56,13 +56,26 @@ jobs:
           & dep\nuget\nuget.exe restore OpenConsole.slnx -NonInteractive
           exit 0
 
+      # The binaries' own version (build/rules/Branding.targets), which
+      # Windows Installer compares: Microsoft's release with harrier's
+      # number last, v1.25.3551.0-harrier.3 giving 1.25.3551.3. Run by hand,
+      # they have none.
       - name: Build
         shell: pwsh
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
+          $versionArg = @()
+          if ($env:REF_TYPE -eq 'tag') {
+            if ($env:REF_NAME -notmatch '^v(\d+)\.(\d+)\.(\d+)\.\d+-harrier\.(\d+)$') { "the tag $env:REF_NAME is not v<version>-harrier.<n>"; exit 1 }
+            $versionArg = @("/p:HarrierVersion=$($Matches[1]).$($Matches[2]).$($Matches[3]).$($Matches[4])")
+            "file version: $($versionArg[0])"
+          }
           foreach ($platform in 'Win32', 'x64', 'ARM64') {
             foreach ($project in 'src\host\exe\Host.EXE.vcxproj', 'src\winconpty\dll\winconptydll.vcxproj', 'src\host\proxy\Host.Proxy.vcxproj') {
               "== $project for $platform"
-              msbuild $project /restore /m /nologo /v:minimal /p:Configuration=Release /p:Platform=$platform /p:WindowsTerminalBranding=Harrier "/p:SolutionDir=$PWD\"
+              msbuild $project /restore /m /nologo /v:minimal /p:Configuration=Release /p:Platform=$platform /p:WindowsTerminalBranding=Harrier @versionArg "/p:SolutionDir=$PWD\"
               if ($LASTEXITCODE) { exit $LASTEXITCODE }
             }
           }
