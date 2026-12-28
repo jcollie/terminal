@@ -1,0 +1,95 @@
+# harrier's ConPTY package: conpty.dll, OpenConsole.exe and
+# OpenConsoleProxy.dll for x86, x64 and ARM64, built with the Harrier
+# branding, which gives the console host and its proxy class IDs of their
+# own rather than Windows Terminal's. It follows the steps of Microsoft's
+# pipeline (build/pipelines/templates-v2) that these three need.
+#
+# A tag harrier-<version> builds and releases <version>, attaching the
+# package to a GitHub release of that tag. Run by hand, it only builds, and
+# the package is left as the run's artifact.
+name: harrier release
+
+on:
+  push:
+    tags: ['harrier-*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - uses: microsoft/setup-msbuild@v2
+
+      # As steps-install-vcpkg.yml does.
+      - name: Find Visual Studio's vcpkg, or bootstrap one
+        shell: pwsh
+        run: |
+          $VsInstallRoot = & 'C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe' -requires Microsoft.VisualStudio.Component.Vcpkg -property installationPath -latest
+          if ([String]::IsNullOrEmpty($VsInstallRoot)) {
+            git clone https://github.com/microsoft/vcpkg dep/vcpkg
+            & dep/vcpkg/bootstrap-vcpkg.bat
+            $VcpkgRoot = (Resolve-Path dep/vcpkg).Path
+          } else {
+            $VcpkgRoot = Join-Path $VsInstallRoot 'VC\vcpkg'
+          }
+          "Using vcpkg at $VcpkgRoot"
+          "VCPKG_ROOT=$VcpkgRoot" >> $env:GITHUB_ENV
+
+      # As steps-restore-nuget.yml does. Restoring the solution reports
+      # errors for its C# and app-package projects where their SDKs are
+      # missing; none of them is built here, so those are not fatal.
+      - name: Restore NuGet packages
+        shell: pwsh
+        run: |
+          & dep\nuget\nuget.exe restore build\packages.config -PackagesDirectory packages -NonInteractive
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & dep\nuget\nuget.exe restore dep\nuget\packages.config -PackagesDirectory packages -NonInteractive
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & dep\nuget\nuget.exe restore OpenConsole.slnx -NonInteractive
+          exit 0
+
+      - name: Build
+        shell: pwsh
+        run: |
+          foreach ($platform in 'Win32', 'x64', 'ARM64') {
+            foreach ($project in 'src\host\exe\Host.EXE.vcxproj', 'src\winconpty\dll\winconptydll.vcxproj', 'src\host\proxy\Host.Proxy.vcxproj') {
+              "== $project for $platform"
+              msbuild $project /restore /m /nologo /v:minimal /p:Configuration=Release /p:Platform=$platform /p:WindowsTerminalBranding=Harrier "/p:SolutionDir=$PWD\"
+              if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            }
+          }
+
+      - name: Pack
+        shell: pwsh
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          $version = if ($env:REF_TYPE -eq 'tag') { $env:REF_NAME -replace '^harrier-', '' } else { "0.0.0-dev.$env:RUN_NUMBER" }
+          & dep\nuget\nuget.exe pack src\winconpty\package\winconpty.nuspec -Version $version -OutputDirectory out -NonInteractive
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # zig fetch takes a package by its extension, and a .nupkg is a zip.
+          Get-ChildItem out\*.nupkg | ForEach-Object { Copy-Item $_ ($_.FullName -replace '\.nupkg$', '.zip') }
+          Get-ChildItem out | Select-Object Name, Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: conpty
+          path: out/*
+
+      - name: Release
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create $env:TAG (Get-ChildItem out\*).FullName --title $env:TAG --notes "conpty.dll, OpenConsole.exe and OpenConsoleProxy.dll for x86, x64 and ARM64, built for harrier with class IDs of their own."

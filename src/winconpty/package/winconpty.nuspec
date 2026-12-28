@@ -7,7 +7,7 @@
     <requireLicenseAcceptance>false</requireLicenseAcceptance>
     <license type="expression">MIT</license>
     <projectUrl>https://github.com/microsoft/terminal</projectUrl>
-    <description>This package allows applications to host Windows Console sessions. It should work on all versions of Windows 10.0.17763.0 and above.</description>
+    <description>This package allows applications to host Windows Console sessions. It should work on all versions of Windows 10.0.17763.0 and above. This build is harrier's (https://git.jcollie.dev/jeff/harrier): its console host and proxy have class IDs of their own, not Windows Terminal's.</description>
     <copyright>© Microsoft Corporation</copyright>
     <dependencies />
   </metadata>
@@ -22,13 +22,16 @@
     <file src="../../../bin/Win32/Release/conpty.dll" target="runtimes/win-x86/native" />
     <file src="../../../bin/Win32/Release/conpty.lib" target="runtimes/win-x86/lib/uap10.0" />
     <file src="../../../bin/Win32/Release/OpenConsole.exe" target="build/native/runtimes/x86" />
+    <file src="../../../bin/Win32/Release/OpenConsoleProxy.dll" target="build/native/runtimes/x86" />
 
     <file src="../../../bin/x64/Release/conpty.dll" target="runtimes/win-x64/native" />
     <file src="../../../bin/x64/Release/conpty.lib" target="runtimes/win-x64/lib/uap10.0" />
     <file src="../../../bin/x64/Release/OpenConsole.exe" target="build/native/runtimes/x64" />
+    <file src="../../../bin/x64/Release/OpenConsoleProxy.dll" target="build/native/runtimes/x64" />
 
     <file src="../../../bin/ARM64/Release/conpty.lib" target="runtimes/win-arm64/lib/uap10.0" />
     <file src="../../../bin/ARM64/Release/conpty.dll" target="runtimes/win-arm64/native" />
     <file src="../../../bin/ARM64/Release/OpenConsole.exe" target="build/native/runtimes/arm64" />
+    <file src="../../../bin/ARM64/Release/OpenConsoleProxy.dll" target="build/native/runtimes/arm64" />
   </files>
 </package>
